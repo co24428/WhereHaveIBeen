@@ -95,21 +95,16 @@
   },
   "login": {
     "title": "Log in",
-    "subtitle": "We’ll email you a login link and a code.",
+    "subtitle": "Enter your password.",
     "email": "Email",
-    "send": "Send login email",
-    "sending": "Sending…",
-    "codeSent": "Check {email}. Tap the link, or enter the code here.",
-    "code": "Code from the email",
-    "verify": "Log in",
-    "verifying": "Checking…",
-    "back": "Use another email",
+    "password": "Password",
+    "submit": "Log in",
+    "checking": "Checking…",
     "notConfigured": "Supabase isn’t configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.",
     "errors": {
       "invalidEmail": "Enter a valid email.",
       "notAllowed": "This email isn’t allowed.",
-      "invalidCode": "Enter the code from the email.",
-      "link": "That login link didn’t work. Try the code, or send a new email."
+      "wrongPassword": "Wrong password."
     }
   }
 }
