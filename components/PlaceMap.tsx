@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import Map, { Layer, Marker, NavigationControl, GeolocateControl, Popup, Source, type MapRef } from "react-map-gl/maplibre";
+import Map, { Layer, Marker, NavigationControl, Popup, Source, type MapRef } from "react-map-gl/maplibre";
 import { MAP_STYLE } from "@/lib/mapStyle";
 import { categoryStyle, type Place } from "@/lib/types";
 
@@ -17,9 +17,24 @@ type Props = {
   /** height (px) of the map currently covered by the bottom sheet, measured when the map moves */
   getBottomInset?: () => number;
   leftPadding?: number;
+  /** the user's current position, offered as a new place */
+  here?: { lat: number; lng: number } | null;
+  renderHerePopup?: () => React.ReactNode;
+  onHereClose?: () => void;
 };
 
-export default function PlaceMap({ places, selectedId, onSelect, fallbackCenter, renderPopup, getBottomInset = () => 0, leftPadding = 0 }: Props) {
+export default function PlaceMap({
+  places,
+  selectedId,
+  onSelect,
+  fallbackCenter,
+  renderPopup,
+  getBottomInset = () => 0,
+  leftPadding = 0,
+  here = null,
+  renderHerePopup,
+  onHereClose,
+}: Props) {
   const ref = useRef<MapRef>(null);
   const selected = places.find((p) => p.id === selectedId) ?? null;
 
@@ -41,7 +56,8 @@ export default function PlaceMap({ places, selectedId, onSelect, fallbackCenter,
     const map = ref.current;
     if (!map || !places.length) return;
     const bottom = getBottomInset();
-    const padding = { top: 60, bottom: 60 + bottom, left: 40 + leftPadding, right: 40 };
+    // left: keep markers clear of the my-location button
+    const padding = { top: 60, bottom: 60 + bottom, left: 76 + leftPadding, right: 40 };
     if (places.length === 1) {
       map.easeTo({ center: [places[0].lng, places[0].lat], zoom: 15, offset: [leftPadding / 2, -bottom / 2], duration: 500 });
       return;
@@ -70,6 +86,17 @@ export default function PlaceMap({ places, selectedId, onSelect, fallbackCenter,
     }
   }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    const map = ref.current;
+    if (!here || !map) return;
+    map.easeTo({
+      center: [here.lng, here.lat],
+      zoom: Math.max(map.getZoom(), 16),
+      duration: 600,
+      offset: [leftPadding / 2, POPUP_SHIFT - getBottomInset() / 2],
+    });
+  }, [here]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const first = places[0] ?? fallbackCenter;
   return (
     <Map
@@ -82,7 +109,6 @@ export default function PlaceMap({ places, selectedId, onSelect, fallbackCenter,
       attributionControl={{ compact: true }}
     >
       <NavigationControl position="top-right" showCompass={false} />
-      <GeolocateControl position="top-right" />
       {places.length > 1 && (
         <Source id="route" type="geojson" data={route}>
           <Layer
@@ -128,6 +154,16 @@ export default function PlaceMap({ places, selectedId, onSelect, fallbackCenter,
         >
           {renderPopup(selected)}
         </Popup>
+      )}
+      {here && (
+        <>
+          <Marker longitude={here.lng} latitude={here.lat} anchor="bottom">
+            <div className="text-4xl leading-none drop-shadow">📍</div>
+          </Marker>
+          <Popup longitude={here.lng} latitude={here.lat} anchor="bottom" offset={42} closeOnClick={false} closeButton={false} onClose={onHereClose} maxWidth="280px">
+            {renderHerePopup?.()}
+          </Popup>
+        </>
       )}
     </Map>
   );

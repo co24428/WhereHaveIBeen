@@ -42,6 +42,35 @@ export default function DayView({ date, initialPlaces, fallbackCenter }: Props) 
   const [, startTransition] = useTransition();
   const sheetRef = useRef<HTMLElement>(null);
 
+  // "my location": find it, show a pin, then offer to save it as a place
+  const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<"locateDenied" | "locateFailed" | null>(null);
+  const locate = () => {
+    setLocateError(null);
+    if (!navigator.geolocation) {
+      setLocateError("locateFailed");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        setSelectedId(null);
+        setHere({ lat: coords.latitude, lng: coords.longitude });
+      },
+      (e) => {
+        setLocating(false);
+        setLocateError(e.code === e.PERMISSION_DENIED ? "locateDenied" : "locateFailed");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+    );
+  };
+  const select = (id: string | null) => {
+    if (id) setHere(null);
+    setSelectedId(id);
+  };
+
   // server data changed (router.refresh): reset local order
   const [prevInitial, setPrevInitial] = useState(initialPlaces);
   if (initialPlaces !== prevInitial) {
@@ -97,17 +126,63 @@ export default function DayView({ date, initialPlaces, fallbackCenter }: Props) 
     </div>
   );
 
+  const herePopup = () => (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold text-slate-900">{t("saveHere")}</p>
+      <div className="flex gap-2 text-sm font-medium">
+        <button
+          type="button"
+          onClick={() => here && router.push(`/add?date=${date}&lat=${here.lat.toFixed(6)}&lng=${here.lng.toFixed(6)}`)}
+          className="flex-1 rounded-lg bg-sky-600 px-5 py-2 text-white active:bg-sky-700"
+        >
+          {t("save")}
+        </button>
+        <button type="button" onClick={() => setHere(null)} className="flex-1 rounded-lg border border-slate-300 px-5 py-2 text-slate-700 active:bg-slate-100">
+          {t("cancel")}
+        </button>
+      </div>
+    </div>
+  );
+
+  const locateButton = (
+    <div className={`absolute z-20 flex items-center gap-2 ${isDesktop ? "bottom-4 left-[21.5rem]" : "bottom-full left-3 mb-3"}`}>
+      <button
+        type="button"
+        onClick={locate}
+        disabled={locating}
+        aria-label={t("myLocation")}
+        title={t("myLocation")}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-sky-600 shadow-md active:bg-slate-100"
+      >
+        <svg viewBox="0 0 24 24" className={`h-6 w-6 ${locating ? "animate-pulse" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="12" cy="12" r="6" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
+          <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+        </svg>
+      </button>
+      {(locating || locateError) && (
+        <p role="status" className={`max-w-60 rounded-lg bg-white px-3 py-2 text-xs shadow-md ${locateError ? "text-rose-600" : "text-slate-600"}`}>
+          {t(locateError ?? "locating")}
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <div className="relative flex-1 overflow-hidden">
       <PlaceMap
         places={places}
         selectedId={selectedId}
-        onSelect={setSelectedId}
+        onSelect={select}
         fallbackCenter={fallbackCenter}
         renderPopup={popup}
         getBottomInset={() => (isDesktop ? 0 : (sheetRef.current?.offsetHeight ?? 0))}
-        leftPadding={isDesktop ? 320 : 0}
+        leftPadding={isDesktop ? 332 : 0}
+        here={here}
+        renderHerePopup={herePopup}
+        onHereClose={() => setHere(null)}
       />
+      {isDesktop && locateButton}
 
       {/* list: bottom sheet on phones, left panel on desktop */}
       <section
@@ -115,6 +190,8 @@ export default function DayView({ date, initialPlaces, fallbackCenter }: Props) 
         className="absolute inset-x-0 bottom-0 z-20 flex max-h-[45%] flex-col rounded-t-2xl border-t border-slate-200 bg-white shadow-[0_-6px_24px_rgba(0,0,0,0.12)] pb-[env(safe-area-inset-bottom)]
                    md:inset-x-auto md:bottom-auto md:left-3 md:top-3 md:max-h-[calc(100%-1.5rem)] md:w-80 md:rounded-2xl md:border md:pb-0"
       >
+        {/* sits just above the sheet, and moves with it */}
+        {!isDesktop && locateButton}
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -137,7 +214,7 @@ export default function DayView({ date, initialPlaces, fallbackCenter }: Props) 
                 <SortableContext items={places.map((p) => p.id)} strategy={verticalListSortingStrategy}>
                   <ol className="space-y-1">
                     {places.map((p, i) => (
-                      <Row key={p.id} place={p} index={i + 1} selected={p.id === selectedId} onSelect={() => setSelectedId(p.id)} />
+                      <Row key={p.id} place={p} index={i + 1} selected={p.id === selectedId} onSelect={() => select(p.id)} />
                     ))}
                   </ol>
                 </SortableContext>

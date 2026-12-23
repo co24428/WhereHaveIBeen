@@ -18,6 +18,8 @@ type Props = {
   peopleSuggestions: string[];
   center: { lat: number; lng: number };
   sharedText?: string;
+  /** pre-selected location (e.g. "my location"); its address is looked up on open */
+  initialPin?: { lat: number; lng: number };
 };
 
 type ResolveResponse = { candidates: Candidate[]; confident: boolean; warnings: string[] };
@@ -25,14 +27,14 @@ type ResolveResponse = { candidates: Candidate[]; confident: boolean; warnings: 
 const input = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-sky-300";
 const label = "mb-1 block text-sm font-medium text-slate-600";
 
-export default function PlaceForm({ initial, date, today, peopleSuggestions, center, sharedText }: Props) {
+export default function PlaceForm({ initial, date, today, peopleSuggestions, center, sharedText, initialPin }: Props) {
   const t = useTranslations("form");
   const tc = useTranslations("category");
   const router = useRouter();
   const [saving, startSaving] = useTransition();
 
   // location
-  const [pin, setPin] = useState(initial ? { lat: initial.lat, lng: initial.lng } : null);
+  const [pin, setPin] = useState(initial ? { lat: initial.lat, lng: initial.lng } : (initialPin ?? null));
   const [name, setName] = useState(initial?.name ?? "");
   const [address, setAddress] = useState(initial?.address ?? "");
   const [jibun, setJibun] = useState(initial?.jibun_address ?? "");
@@ -131,6 +133,13 @@ export default function PlaceForm({ initial, date, today, peopleSuggestions, cen
   useEffect(() => {
     if (!sharedText) return;
     const id = setTimeout(() => read(sharedText), 0);
+    return () => clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // location handed over from the map: look up its address
+  useEffect(() => {
+    if (!initialPin) return;
+    const id = setTimeout(() => pickOnMap(initialPin), 0);
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
