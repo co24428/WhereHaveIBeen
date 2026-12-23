@@ -24,7 +24,14 @@
     "dragHint": "Drag ≡ to reorder",
     "open": "Open link",
     "showList": "Show list",
-    "hideList": "Hide list"
+    "hideList": "Hide list",
+    "myLocation": "My location",
+    "locating": "Finding your location…",
+    "locateDenied": "Location access is off. Allow it in your browser settings.",
+    "locateFailed": "Couldn't find your location. Please try again.",
+    "saveHere": "Save your current location?",
+    "save": "Save",
+    "cancel": "Cancel"
   },
   "form": {
     "titleAdd": "Add a place",

@@ -3,7 +3,7 @@
 A phone-first personal map of places you **went** and **will go**, organised by day.
 
 - **Calendar** (`/`): month grid with dots per day. Filled dots mean you went, outlined dots mean you will go. Tap a day to open its map.
-- **Map** (`/map?date=…`): numbered markers 1, 2, 3… joined by a route line. A date bar has ‹ › buttons. A list of the day's places sits in a bottom sheet, and you drag ≡ to reorder it.
+- **Map** (`/map?date=…`): numbered markers 1, 2, 3… joined by a route line. A date bar has ‹ › buttons. A list of the day's places sits in a bottom sheet, and you drag ≡ to reorder it. The my-location button (bottom left) drops a pin where you are and offers to save it.
 - **Add / edit** (`/add`): paste a Google / Kakao / Naver map link, `[카카오맵] …` share text, or a 도로명주소. You can also search, or tap the map to drop a pin. Then fill in the nickname, people, memo, category, time, rating and cost.
 - **Android:** install the app (Chrome menu → *Add to Home screen*), and it appears in Google Maps' / Kakao Map's **Share** menu.
 - English and Korean (한 / EN button in the nav bar).

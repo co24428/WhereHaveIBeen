@@ -24,7 +24,14 @@
     "dragHint": "≡ 를 끌어서 순서 변경",
     "open": "링크 열기",
     "showList": "목록 보기",
-    "hideList": "목록 숨기기"
+    "hideList": "목록 숨기기",
+    "myLocation": "내 위치",
+    "locating": "내 위치 찾는 중…",
+    "locateDenied": "위치 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요.",
+    "locateFailed": "위치를 찾지 못했어요. 다시 시도해 주세요.",
+    "saveHere": "현재 위치를 저장할까요?",
+    "save": "저장",
+    "cancel": "취소"
   },
   "form": {
     "titleAdd": "장소 추가",
