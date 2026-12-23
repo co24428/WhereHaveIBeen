@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import {
   DndContext,
@@ -40,6 +40,7 @@ export default function DayView({ date, initialPlaces, fallbackCenter }: Props) 
   const [open, setOpen] = useState(initialPlaces.length > 0);
   const isDesktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => false);
   const [, startTransition] = useTransition();
+  const sheetRef = useRef<HTMLElement>(null);
 
   // server data changed (router.refresh): reset local order
   const [prevInitial, setPrevInitial] = useState(initialPlaces);
@@ -104,12 +105,13 @@ export default function DayView({ date, initialPlaces, fallbackCenter }: Props) 
         onSelect={setSelectedId}
         fallbackCenter={fallbackCenter}
         renderPopup={popup}
-        bottomPadding={!isDesktop && sheetOpen ? 220 : 0}
+        getBottomInset={() => (isDesktop ? 0 : (sheetRef.current?.offsetHeight ?? 0))}
         leftPadding={isDesktop ? 320 : 0}
       />
 
       {/* list: bottom sheet on phones, left panel on desktop */}
       <section
+        ref={sheetRef}
         className="absolute inset-x-0 bottom-0 z-20 flex max-h-[45%] flex-col rounded-t-2xl border-t border-slate-200 bg-white shadow-[0_-6px_24px_rgba(0,0,0,0.12)] pb-[env(safe-area-inset-bottom)]
                    md:inset-x-auto md:bottom-auto md:left-3 md:top-3 md:max-h-[calc(100%-1.5rem)] md:w-80 md:rounded-2xl md:border md:pb-0"
       >

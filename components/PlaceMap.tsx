@@ -5,18 +5,21 @@ import Map, { Layer, Marker, NavigationControl, GeolocateControl, Popup, Source,
 import { MAP_STYLE } from "@/lib/mapStyle";
 import { categoryStyle, type Place } from "@/lib/types";
 
+/** px the selected marker sits below the centre of the visible map */
+const POPUP_SHIFT = 90;
+
 type Props = {
   places: Place[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   fallbackCenter: { lat: number; lng: number };
   renderPopup: (p: Place) => React.ReactNode;
-  /** extra bottom padding (px) so markers aren't hidden under the sheet */
-  bottomPadding?: number;
+  /** height (px) of the map currently covered by the bottom sheet, measured when the map moves */
+  getBottomInset?: () => number;
   leftPadding?: number;
 };
 
-export default function PlaceMap({ places, selectedId, onSelect, fallbackCenter, renderPopup, bottomPadding = 0, leftPadding = 0 }: Props) {
+export default function PlaceMap({ places, selectedId, onSelect, fallbackCenter, renderPopup, getBottomInset = () => 0, leftPadding = 0 }: Props) {
   const ref = useRef<MapRef>(null);
   const selected = places.find((p) => p.id === selectedId) ?? null;
 
@@ -29,14 +32,18 @@ export default function PlaceMap({ places, selectedId, onSelect, fallbackCenter,
     [places]
   );
 
-  // fit to all places whenever the set of places changes
-  const placesKey = places.map((p) => `${p.id}:${p.lat}:${p.lng}`).join("|");
+  // fit to all places whenever the set of places changes (sorted: reordering keeps the view)
+  const placesKey = places
+    .map((p) => `${p.id}:${p.lat}:${p.lng}`)
+    .sort()
+    .join("|");
   const fit = () => {
     const map = ref.current;
     if (!map || !places.length) return;
-    const padding = { top: 60, bottom: 60 + bottomPadding, left: 40 + leftPadding, right: 40 };
+    const bottom = getBottomInset();
+    const padding = { top: 60, bottom: 60 + bottom, left: 40 + leftPadding, right: 40 };
     if (places.length === 1) {
-      map.easeTo({ center: [places[0].lng, places[0].lat], zoom: 15, padding, duration: 500 });
+      map.easeTo({ center: [places[0].lng, places[0].lat], zoom: 15, offset: [leftPadding / 2, -bottom / 2], duration: 500 });
       return;
     }
     const lngs = places.map((p) => p.lng);
@@ -53,7 +60,13 @@ export default function PlaceMap({ places, selectedId, onSelect, fallbackCenter,
 
   useEffect(() => {
     if (selected && ref.current) {
-      ref.current.easeTo({ center: [selected.lng, selected.lat], duration: 400, padding: { top: 0, left: leftPadding, right: 0, bottom: bottomPadding } });
+      // Centre in the uncovered area, a little low to leave room for the popup above the marker.
+      // `offset`, not `padding`: easeTo's padding sticks to the map and would add up with fitBounds' padding.
+      ref.current.easeTo({
+        center: [selected.lng, selected.lat],
+        duration: 400,
+        offset: [leftPadding / 2, POPUP_SHIFT - getBottomInset() / 2],
+      });
     }
   }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
