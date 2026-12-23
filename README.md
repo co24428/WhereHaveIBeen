@@ -19,16 +19,20 @@ All tables live in their own schema, **`wherehaveibeen`**, so this app can share
 
 1. Open your existing project → **SQL Editor** → paste and run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). It creates the schema `wherehaveibeen` with the tables `places`, `people` and `place_people`, plus row-level security. Running it again is safe.
 2. **Project Settings → Data API → Exposed schemas**: add **`wherehaveibeen`** next to `public`, then save. Without this, the app gets the error *"The schema must be one of the following: public…"*.
-3. **Authentication → URL Configuration → Redirect URLs**: **add** `https://<your-vercel-url>/auth/callback` and `http://localhost:3000/auth/callback`. Leave the **Site URL** as it is, because it belongs to your other app.
-4. **Authentication → Emails → Magic Link** template: add the code line. Other apps in this project will show the code too, which is harmless.
-   ```html
-   <p>Or enter this code: <strong>{{ .Token }}</strong></p>
-   ```
-5. **Project Settings → API**: copy the **Project URL** and the **publishable** key (or the legacy *anon* key).
+3. Set the login password for your account. Log-in is by password, with no emails involved.
+   - **No account yet:** **Authentication → Users → Add user → Create new user**, with your email, a password and **Auto Confirm User** on.
+   - **Account already exists** (for example from another app in this project): use its current password, or set a new one in the **SQL Editor**. This changes the password for every app in the project.
+     ```sql
+     update auth.users
+     set encrypted_password = extensions.crypt('NEW_PASSWORD', extensions.gen_salt('bf')),
+         email_confirmed_at = coalesce(email_confirmed_at, now())
+     where email = 'you@example.com';
+     ```
+4. **Project Settings → API**: copy the **Project URL** and the **publishable** key (or the legacy *anon* key).
 
 > **Shared project, shared users.** Accounts (`auth.users`) are shared with the other app. That's fine because:
 > - Every row is tied to its owner's `user_id` by row-level security, so other users can never see your places.
-> - Set `ALLOWED_EMAILS` to your email so only you can log in here.
+> - Set `ALLOWED_EMAILS` to your email so only you can log in here. With exactly one email, the login page asks only for the password.
 > - **Don't** turn off "Allow new users to sign up". That setting is for the whole project and would affect the other app.
 
 ### 2. Kakao Local API

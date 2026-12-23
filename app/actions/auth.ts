@@ -1,50 +1,32 @@
 "use server";
 
-import { headers, cookies } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { allowedEmails } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
-
-function allowed(email: string) {
-  const list = (process.env.ALLOWED_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return list.length === 0 || list.includes(email.toLowerCase());
-}
 
 function safeNext(next: string | null | undefined) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
 
-export type LoginState = { step: "email" | "code"; email?: string; error?: string; next?: string };
+export type LoginState = { error?: string; email?: string };
 
-export async function sendLoginEmail(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const email = String(form.get("email") ?? "").trim();
-  const next = safeNext(String(form.get("next") ?? ""));
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { step: "email", error: "invalidEmail", next };
-  if (!allowed(email)) return { step: "email", error: "notAllowed", next };
+export async function login(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const allowed = allowedEmails();
+  // Personal use: with a single allowed email the form asks only for the password.
+  const email = allowed.length === 1 ? allowed[0] : String(form.get("email") ?? "").trim().toLowerCase();
+  const password = String(form.get("password") ?? "");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "invalidEmail", email };
+  if (allowed.length && !allowed.includes(email)) return { error: "notAllowed", email };
 
-  const h = await headers();
-  const origin = h.get("origin") ?? `https://${h.get("host")}`;
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}` },
-  });
-  if (error) return { step: "email", error: error.message, next };
-  return { step: "code", email, next };
-}
-
-export async function verifyLoginCode(prev: LoginState, form: FormData): Promise<LoginState> {
-  const email = prev.email ?? String(form.get("email") ?? "");
-  const token = String(form.get("code") ?? "").replace(/\s/g, "");
-  const next = prev.next ?? String(form.get("next") ?? "");
-  if (!/^\d{6,10}$/.test(token)) return { ...prev, step: "code", error: "invalidCode" };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
-  if (error) return { ...prev, step: "code", error: error.message };
-  redirect(safeNext(next));
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    const known = error.code === "invalid_credentials" ? "wrongPassword" : error.message;
+    return { error: known, email: allowed.length === 1 ? undefined : email };
+  }
+  redirect(safeNext(String(form.get("next") ?? "")));
 }
 
 export async function signOut() {

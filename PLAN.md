@@ -10,7 +10,7 @@ A personal map for marking places you **went** and places you **will go**, organ
 |---|---|---|
 | Framework | **Next.js 16 (App Router) + TypeScript** | Deploys to Vercel with no setup; server and client code in one repo |
 | Styling | **Tailwind CSS** (hand-built components; shadcn/ui wasn't needed) | Fast to build, small bundle |
-| Database / Auth | **Supabase** (Postgres + Auth + Row Level Security), email link + code login | Already chosen |
+| Database / Auth | **Supabase** (Postgres + Auth + Row Level Security), password login | Already chosen |
 | Map | **MapLibre GL / react-map-gl** with free OpenStreetMap tiles from **OpenFreeMap** (no key) | Free, no credit card. Google Maps JS needs billing set up |
 | Place search / address → coordinates | **Kakao Local API** (keyword search, address search, coord→address), called only from the server | Free with a REST key; best data for Korean shops and 도로명/지번 addresses |
 | Calendar UI | Own month grid built with `date-fns` | Full control over the dots and badges in each day cell |
@@ -155,8 +155,7 @@ app/
   map/page.tsx               # map + sticky date bar
   add/page.tsx               # add place (also the Android share target)
   places/[id]/edit/page.tsx  # edit place
-  login/                     # email link + code login
-  auth/callback/route.ts     # Supabase magic-link callback
+  login/                     # password login
   api/resolve/route.ts       # pasted text -> place candidates
   api/search/route.ts        # Kakao keyword + address search
   api/reverse/route.ts       # pin -> address
@@ -178,7 +177,7 @@ supabase/migrations/0001_init.sql
 ## 5. Build order
 
 1. **Setup:** Next.js, Tailwind, shadcn, Supabase project, SQL migration, Vercel deploy of an empty app.
-2. **Auth:** email magic-link login through Supabase (just me).
+2. **Auth:** password login through Supabase (just me).
 3. **Nav bar + calendar page:** month grid that reads place counts from Supabase.
 4. **Map page:** date bar, MapLibre map, numbered markers and route line.
 5. **Add / edit place:** search, map pin, all fields, people tags.
